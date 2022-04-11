@@ -1,6 +1,6 @@
 #+TITLE: Configuration
 
-** Config Files
+** Configuration Files
 
 Default
 #+begin_example
@@ -12,9 +12,20 @@ Custom
 /etc/pimk/usb-04d9_USB_Keyboard-event-kbd.conf
 #+end_example
 
+** Rebinds
+
+Remaps a key to another key.
+#+begin_example
+"rebinds":[
+    ["a", "x"],
+    ["ctrl", "meta"],
+    ["leftshift", "alt"]
+]
+#+end_example
+
 ** Layerbinds
 
-Key bind used to switch between layers
+Keybind used to switch between layers.
 #+begin_example
 "layerbinds":[
 [
@@ -58,3 +69,18 @@ Switches to the specified layer as long as the input key(s) are held down
 
 **** Tap
 Switches to the specified layer once the input key(s) are pressed
+
+**** One Shot
+Switches to the specified layer, automatically returns to previous layer after next key press
+
+** Keybinds
+
+Key combination
+#+begin_example
+"keybinds":[
+    [["ctrl", "left"], ["alt", "left"]],
+    [["ctrl", "right"], ["alt", "right"]],
+    [["home"], ["ctrl", "a"]],
+    [["end"], ["ctrl", "e"]]
+]
+#+end_example

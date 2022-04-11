@@ -1,0 +1,6 @@
+#+TITLE: USB HID
+
+* Get HID Descriptor
+1d6b is idVendor
+
+sudo usbhid-dump -d 1d6b | tail -n +2 | xxd -r -p | hidrd-convert -o spec
