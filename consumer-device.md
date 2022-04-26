@@ -23,7 +23,7 @@
 "\x09\xb5" // Usage (Scan Next Track)     0000 0001 1  
   
 \x09 - Usage descriptor  
-\xb5 - Scan Next Track hex usage ID obtained from consumer page of (USB HID usage tables)[https://usb.org/sites/default/files/hut1_3_0.pdf]  
+\xb5 - Scan Next Track hex usage ID obtained from consumer page of [USB HID usage tables](https://usb.org/sites/default/files/hut1_3_0.pdf)  
 000 0001 - Binary representation of HID packet key value  
 1 - Decimal representation of HID packet key value  
   
