@@ -1,6 +1,145 @@
-#+TITLE: USB HID
+# USB HID
 
-* Get HID Descriptor
-1d6b is idVendor
+## Get HID Descriptor
+Get vendor IDs for USB devices
+```
+lsusb
+```
 
-sudo usbhid-dump -d 1d6b | tail -n +2 | xxd -r -p | hidrd-convert -o spec
+Dump descriptors
+```
+sudo usbhid-dump -d beaf
+```
+
+Sniff device packets
+```
+sudo usbhid-dump -d beaf -e stream
+```
+
+Dump first descriptor and convert to spec
+```
+sudo usbhid-dump -d beaf -i 1 | tail -n +2 | xxd -r -p | hidrd-convert -o spec
+```
+
+
+If you have 2 HID descriptors for your gadget you must specify in the first byte which device the packet is for
+packet size increased to 9 bytes with first byte specifying which device the packet is for
+
+Blank packet for keyboard
+[1, 0, 0, 0, 0, 0, 0, 0, 0]
+
+Blank packet for consumer device
+[2, 0, 0]
+Press for consume device
+[2, 20, 0]
+
+https://www.microchip.com/forums/m618147.aspx
+//Class specific descriptor - HID Keyboard
+ROM struct{BYTE report[HID_RPT01_SIZE];}hid_rpt01={
+{   0x05, 0x01,                    // USAGE_PAGE (Generic Desktop)
+    0x09, 0x06,                    // USAGE (Keyboard)
+    0xa1, 0x01,                    // COLLECTION (Application)
+    0x85, 0x01,  /*   Report ID  */
+    0x05, 0x07,                    //   USAGE_PAGE (Keyboard)
+    0x19, 0xe0,                    //   USAGE_MINIMUM (Keyboard LeftControl)
+    0x29, 0xe7,                    //   USAGE_MAXIMUM (Keyboard Right GUI)
+    0x15, 0x00,                    //   LOGICAL_MINIMUM (0)
+    0x25, 0x01,                    //   LOGICAL_MAXIMUM (1)
+    0x75, 0x01,                    //   REPORT_SIZE (1)
+    0x95, 0x08,                    //   REPORT_COUNT (8)
+    0x81, 0x02,                    //   INPUT (Data,Var,Abs)
+    0x95, 0x01,                    //   REPORT_COUNT (1)
+    0x75, 0x08,                    //   REPORT_SIZE (8)
+    0x81, 0x03,                    //   INPUT (Cnst,Var,Abs)
+    0x95, 0x05,                    //   REPORT_COUNT (5)
+    0x75, 0x01,                    //   REPORT_SIZE (1)
+    0x05, 0x08,                    //   USAGE_PAGE (LEDs)
+    0x19, 0x01,                    //   USAGE_MINIMUM (Num Lock)
+    0x29, 0x05,                    //   USAGE_MAXIMUM (Kana)
+    0x91, 0x02,                    //   OUTPUT (Data,Var,Abs)
+    0x95, 0x01,                    //   REPORT_COUNT (1)
+    0x75, 0x03,                    //   REPORT_SIZE (3)
+    0x91, 0x03,                    //   OUTPUT (Cnst,Var,Abs)
+    0x95, 0x06,                    //   REPORT_COUNT (6)
+    0x75, 0x08,                    //   REPORT_SIZE (8)
+    0x15, 0x00,                    //   LOGICAL_MINIMUM (0)
+    0x25, 0x65,                    //   LOGICAL_MAXIMUM (101)
+    0x05, 0x07,                    //   USAGE_PAGE (Keyboard)
+    0x19, 0x00,                    //   USAGE_MINIMUM (Reserved (no event indicated))
+    0x29, 0x65,                    //   USAGE_MAXIMUM (Keyboard Application)
+    0x81, 0x00,                    //   INPUT (Data,Ary,Abs)
+    0xc0,                          // End Collection
+//
+	0x05, 0x0C, /*		Usage Page (Consumer Devices)		*/
+	0x09, 0x01, /*		Usage (Consumer Control)			*/
+	0xA1, 0x01, /*		Collection (Application)			*/
+	0x85, 0x02,	/*		Report ID=2							*/
+	0x05, 0x0C, /*		Usage Page (Consumer Devices)		*/
+	0x15, 0x00, /*		Logical Minimum (0)					*/
+	0x25, 0x01, /*		Logical Maximum (1)					*/
+	0x75, 0x01, /*		Report Size (1)						*/
+	0x95, 0x07, /*		Report Count (7)					*/
+	0x09, 0xB5, /*		Usage (Scan Next Track)				*/
+	0x09, 0xB6, /*		Usage (Scan Previous Track)			*/
+	0x09, 0xB7, /*		Usage (Stop)						*/
+	0x09, 0xCD, /*		Usage (Play / Pause)				*/
+	0x09, 0xE2, /*		Usage (Mute)						*/
+	0x09, 0xE9, /*		Usage (Volume Up)					*/
+	0x09, 0xEA, /*		Usage (Volume Down)					*/
+	0x81, 0x02, /*		Input (Data, Variable, Absolute)	*/
+	0x95, 0x01, /*		Report Count (1)					*/
+	0x81, 0x01, /*		Input (Constant)					*/
+	0xC0}		/*		End Collection						*/
+};
+
+void Keyboard(void)
+{
+	static unsigned char key = 4;
+
+	//Check if the IN endpoint is not busy, and if it isn't check if we want to send
+	//keystroke data to the host.
+   if(!HIDTxHandleBusy(lastINTransmission))
+    {
+		if(key_pass==0){
+
+			key_data[0]=PORTBbits.RB0;
+			key_data[1]=PORTBbits.RB1;
+			key_data[2]=PORTBbits.RB2;
+			key_data[3]=PORTBbits.RB3;
+
+			if(3!=key_data[0]+ key_data[1]+ key_data[2]+ key_data[3]) return;//wait for key-press
+
+			if(key_data[0]==0x00){
+				hid_report_in[0] = 1;	//Report ID=1
+        		hid_report_in[1] = 0;	//ModiferKey
+        		hid_report_in[2] = 0;	//Reserved
+				hid_report_in[3] = 4;	//HID keycode 'a'
+        		hid_report_in[4] = 0;
+        		hid_report_in[5] = 0;
+        		hid_report_in[6] = 0;
+        		hid_report_in[7] = 0;
+        		hid_report_in[8] = 0;
+           		lastINTransmission = HIDTxPacket(HID_EP, (BYTE*)hid_report_in, 0x09);
+			}
+			else if(key_data[1]==0x00){
+				hid_report_in[0] = 1;	//Report ID=1
+        		hid_report_in[1] = 2;	//ModiferKey Shift
+        		hid_report_in[2] = 0;	//Reserved
+				hid_report_in[3] = 4;	//HID keycode 'a' Shift 'a'--->'A'
+        		hid_report_in[4] = 0;
+        		hid_report_in[5] = 0;
+        		hid_report_in[6] = 0;
+        		hid_report_in[7] = 0;
+        		hid_report_in[8] = 0;
+           		lastINTransmission = HIDTxPacket(HID_EP, (BYTE*)hid_report_in, 0x09);
+			}
+			else if(key_data[2]==0x00){
+				hid_report_in[0]=2;		//Report ID=2
+				hid_report_in[1]=0x40;	//Volume down
+	           	lastINTransmission = HIDTxPacket(HID_EP, (BYTE*)hid_report_in, 0x02);
+			}
+			else if(key_data[3]==0x00){
+				hid_report_in[0]=2;		//Report ID=2
+				hid_report_in[1]=0x20;	//Volume up
+	           	lastINTransmission = HIDTxPacket(HID_EP, (BYTE*)hid_report_in, 0x02);
+			}
