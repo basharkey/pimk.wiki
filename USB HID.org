@@ -21,6 +21,8 @@ Dump first descriptor and convert to spec
 sudo usbhid-dump -d beaf -i 1 | tail -n +2 | xxd -r -p | hidrd-convert -o spec
 ```
 
+## Understanding Keyboard Descriptors
+https://www.rmedgar.com/blog/using-rpi-zero-as-keyboard-report-descriptor/
 
 If you have 2 HID descriptors for your gadget you must specify in the first byte which device the packet is for
 packet size increased to 9 bytes with first byte specifying which device the packet is for
